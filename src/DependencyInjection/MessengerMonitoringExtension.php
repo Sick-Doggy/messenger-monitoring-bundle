@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SickDoggy\MessengerMonitoring\DependencyInjection;
 
 use SickDoggy\MessengerMonitoring\Attribute\PayloadResolver;
+use SickDoggy\MessengerMonitoring\EventSubscriber\WorkerLifecycleSubscriber;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -31,6 +32,7 @@ final class MessengerMonitoringExtension extends Extension
             ->load('services.yaml');
 
         $this->registerPayloadResolver($container);
+        $this->registerWorkerMonitoring($container, $config);
     }
 
     private function registerPayloadResolver(ContainerBuilder $container): void
@@ -42,6 +44,29 @@ final class MessengerMonitoringExtension extends Extension
         $definition->setArgument('$logger', new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE));
 
         $container->setDefinition(PayloadResolver::class, $definition);
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     */
+    private function registerWorkerMonitoring(ContainerBuilder $container, array $config): void
+    {
+        if (!$config['worker']['enabled']) {
+            return;
+        }
+
+        $definition = new Definition(WorkerLifecycleSubscriber::class);
+        // kolejność ładowania rozszerzeń nie gwarantuje istnienia 'logger' — NULL_ON_INVALID,
+        // brak loggera = constructor przyjmie null (zapis po prostu nie loguje)
+        $definition->setArgument('$logger', new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE));
+        $definition->setArgument('$application', '%messenger_monitoring.application%');
+        $definition->setArgument('$environment', '%messenger_monitoring.environment%');
+        $definition->setArgument('$heartbeatInterval', $config['worker']['heartbeat_interval']);
+        $definition->setAutowired(true);
+        $definition->addTag('kernel.event_subscriber');
+        $definition->addTag('monolog.logger', ['channel' => 'messenger_monitoring']);
+
+        $container->setDefinition(WorkerLifecycleSubscriber::class, $definition);
     }
 
     public function getAlias(): string

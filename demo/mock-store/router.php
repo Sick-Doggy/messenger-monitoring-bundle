@@ -14,8 +14,11 @@ $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $isMonitor = $method === 'POST' && $path === '/api/monitors';
 $isState = $method === 'POST'
     && preg_match('#^/api/monitors/[^/]+/states$#', $path) === 1;
+$isWorker = $method === 'POST' && $path === '/api/workers';
+$isHeartbeat = $method === 'POST'
+    && preg_match('#^/api/workers/[^/]+/heartbeats$#', $path) === 1;
 
-if ($isMonitor || $isState) {
+if ($isMonitor || $isState || $isWorker || $isHeartbeat) {
     $raw = (string) file_get_contents('php://input');
     $payload = json_decode($raw);
 

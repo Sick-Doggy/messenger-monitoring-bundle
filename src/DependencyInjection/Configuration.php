@@ -59,6 +59,24 @@ final class Configuration implements ConfigurationInterface
             ->info('Nazwa nagłówka HTTP, z którego nasłuchująca sekcja czyta processId (np. Process-Id)')
             ->end();
 
+        $workerNode = $children->arrayNode('worker');
+        $workerNode
+            ->info('Monitoring cyklu życia workerów (opt-in; detekcja crasha = staleness po stronie store\'a)')
+            ->addDefaultsIfNotSet();
+
+        $workerChildren = $workerNode->children();
+
+        $workerChildren->booleanNode('enabled')
+            ->defaultFalse()
+            ->info('Włącza WorkerLifecycleSubscriber (upsert + heartbeats do store\'a)')
+            ->end();
+
+        $workerChildren->integerNode('heartbeat_interval')
+            ->min(1)
+            ->defaultValue(30)
+            ->info('Minimalny odstęp między heartbeatami w sekundach (WorkerRunningEvent tickuje ~100 ms)')
+            ->end();
+
         return $treeBuilder;
     }
 }

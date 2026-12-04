@@ -113,6 +113,27 @@ Biblioteka wysyła **POST stanu przy każdej zmianie statusu** (`StatusChangePub
 
 Metryki transportowe: głębokość kolejek, czas oczekiwania w kolejce, agregaty. Monitoring dotyczy cyklu życia pojedynczych wiadomości.
 
+## Szkic kontraktu Worker (monitorowanie workerów — demo, docelowo projekt #2)
+
+Zasób **obok** `Monitor` (worker nie jest wiadomością, piggyback zanieczyszcza agregat). Opt-in w bibliotece
+(`worker: { enabled: bool, heartbeat_interval: int }` — worker nie ma markera, flaga globalna). Statusy:
+
+- `POST /api/workers` — upsert nagłówka po `workerId` (UUID generowany przez bibliotekę przy starcie procesu):
+  ciało `workerId`, `hostname`, `pid`, `transports[]`, `queueNames[]`, `application`, `environment?`,
+  `busNames[]`, `startedAt`, `stoppedAt?`. `busNames` rośnie w miarę konsumpcji (Symfony nie podaje busów
+  w WorkerMetadata — zbiór zbierany z `BusNameStamp` na `WorkerMessageReceivedEvent`).
+- `POST /api/workers/{workerId}/heartbeats` — znak życia: ciało `phase` (`running`/`stopped`),
+  `busNames[]` (rośnie w miarę konsumpcji), `occurredAt`, `isIdle`, `stoppedAt?`. Tożsamość procesu
+  (application/environment/transports/queueNames) jest tylko w nagłówku — jest stała przez życie
+  procesu, heartbeat niesie wyłącznie to, co dynamiczne. HTTP 404 → fallback: upsert nagłówka
+  → powtórny heartbeat (symetria z monitorami).
+
+**Heartbeat jest fundamentem** — crash (SIGKILL/OOM) nic nie wysyła; detekcja = staleness po stronie store'a
+przy odczycie (`stopped = null` i `now - lastSeenAt > N × interwał` → dead; bez crona, `lastSeenAt = max(...)`).
+Heartbeatów NIE trzymać historycznie (100 workerów × 30 s ≈ 290k/dobę) — tylko `lastSeenAt`; historią zostają
+eventy `started`/`stopped`. `WorkerStoppedEvent` = czysty stop (SIGTERM/`messenger:stop`); Symfony 6.4 nie
+niesie exit code — pomijamy. Powiązanie: docelowo `workerId` na `MonitorState` (atrybucja stanów do procesu).
+
 ## Konfiguracja biblioteki
 
 ```yaml

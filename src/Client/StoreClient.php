@@ -6,9 +6,12 @@ namespace SickDoggy\MessengerMonitoring\Client;
 
 use SickDoggy\MessengerMonitoring\Client\Exception\ApiClientException;
 use SickDoggy\MessengerMonitoring\Client\Exception\MonitorNotFoundException;
+use SickDoggy\MessengerMonitoring\Client\Exception\WorkerNotFoundException;
 use SickDoggy\MessengerMonitoring\Client\Model\Monitor;
 use SickDoggy\MessengerMonitoring\Client\Model\MonitorState;
 use SickDoggy\MessengerMonitoring\Client\Model\StateResult;
+use SickDoggy\MessengerMonitoring\Client\Model\Worker;
+use SickDoggy\MessengerMonitoring\Client\Model\WorkerHeartbeat;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Psr\Log\LoggerInterface;
@@ -22,6 +25,8 @@ final readonly class StoreClient
 {
     private const MONITORS_PATH = '/api/monitors';
     private const STATES_PATH_SUFFIX = '/states';
+    private const WORKERS_PATH = '/api/workers';
+    private const HEARTBEATS_PATH_SUFFIX = '/heartbeats';
     private const ERROR_SNIPPET_LENGTH = 300;
 
     private string $baseUrl;
@@ -64,6 +69,34 @@ final readonly class StoreClient
         $this->requestSucceeded($status, $body, $path);
 
         return new StateResult($status, $this->resourceId($body));
+    }
+
+    /**
+     * POST /api/workers — upsert nagłówka workera po workerId (szkic kontraktu Worker).
+     */
+    public function upsertWorker(Worker $worker): void
+    {
+        [$status, $body] = $this->post(self::WORKERS_PATH, $worker->toArray());
+
+        $this->requestSucceeded($status, $body, self::WORKERS_PATH);
+    }
+
+    /**
+     * POST /api/workers/{workerId}/heartbeats — znak życia po workerId (szkic kontraktu Worker).
+     * HTTP 404 oznacza nieznany nagłówek (WorkerNotFoundException) — moment
+     * na fallback z upsertem przed ponowną próbą.
+     */
+    public function heartbeatWorker(string $workerId, WorkerHeartbeat $heartbeat): void
+    {
+        $path = sprintf('%s/%s%s', self::WORKERS_PATH, rawurlencode($workerId), self::HEARTBEATS_PATH_SUFFIX);
+
+        [$status, $body] = $this->post($path, $heartbeat->toArray());
+
+        if ($status === 404) {
+            throw new WorkerNotFoundException($workerId);
+        }
+
+        $this->requestSucceeded($status, $body, $path);
     }
 
     /**
