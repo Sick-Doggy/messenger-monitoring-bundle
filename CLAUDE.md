@@ -39,7 +39,12 @@ Mock store (`demo/mock-store/router.php`) — tylko podglądanie POST; w cli-ser
 2. **`RegisterBusMiddlewarePass`** (CompilerPass, `TYPE_BEFORE_REMOVING` — po `MessengerPass` (ten idzie w
    `BEFORE_OPTIMIZATION`)) wstrzykuje `MonitoringMiddleware` do stacków busów rozpoznawanych po tagu
    `messenger.bus` (id busa = klucz z `buses:` w configu — prefiks `messenger.bus.*` NIE jest gwarantowany;
-   tag + fallback po prefiksie). Deweloper NIE konfiguruje middleware ręcznie
+   tag + fallback po prefiksie). Pass filtruje definicje po klasie (`is-a MessageBus` / `TraceableMessageBus`)
+   — bez tego fallback łapie też definicje pochodne (`...middleware.handle_message`, handlers locator) i zaśmieca
+   je wpisem `'0' => middleware`. W dev z profilerem `MessengerPass` dekoruje busy (`TraceableMessageBus`,
+   id `debug.traced.<busId>`, tag przenoszony na dekoratora, realny bus = `debug.traced.<busId>.inner`, argument 0
+   dekoratora = `Reference`) — pass rozwiązuje łańcuch dekoratorów (follow reference, max 10 poziomów) i wstrzykuje
+   w `...inner`. Deweloper NIE konfiguruje middleware ręcznie
    (opt-out: `auto_register_bus_middleware: false`). Tag `messenger.middleware` **nie istnieje jako mechanizm**
    w Symfony 6.4 — nie używać do rejestracji (stacki buduje `MessengerPass` z parametru `$busId.'.middleware'`;
    stack = `IteratorArgument` z raw `Reference`, nie `ServiceClosureArgument`).

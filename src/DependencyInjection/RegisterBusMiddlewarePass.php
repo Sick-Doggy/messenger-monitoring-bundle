@@ -10,6 +10,8 @@ use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Reference;
+use Symfony\Component\Messenger\MessageBus;
+use Symfony\Component\Messenger\TraceableMessageBus;
 
 /**
  * Wstrzykuje MonitoringMiddleware do wszystkich busów (messenger.bus.*) aplikacji,
@@ -39,12 +41,33 @@ final class RegisterBusMiddlewarePass implements CompilerPassInterface
         );
 
         foreach (array_unique($busIds) as $busId) {
-            $this->prependMiddleware($busId, $container->getDefinition($busId));
+            $this->prependMiddleware($container, $container->getDefinition($busId));
         }
     }
 
-    private function prependMiddleware(string $busId, Definition $bus): void
+    private function prependMiddleware(ContainerBuilder $container, Definition $bus): void
     {
+        if (!$this->isBus($bus)) {
+            return;
+        }
+
+        // W dev z profilerem bus jest opakowany w TraceableMessageBus (dekorator:
+        // argument 0 to Referencja na owiniętą definicję). Podążamy w dół do
+        // definicji, która trzyma realny stack middleware.
+        for ($depth = 0; $depth < 10 && $this->wrapsAnotherDefinition($bus); $depth++) {
+            $innerId = (string) $bus->getArgument(0);
+
+            if (!$container->hasDefinition($innerId)) {
+                return;
+            }
+
+            $bus = $container->getDefinition($innerId);
+
+            if (!$this->isBus($bus)) {
+                return;
+            }
+        }
+
         if (\count($bus->getArguments()) === 0) {
             return;
         }
@@ -85,5 +108,19 @@ final class RegisterBusMiddlewarePass implements CompilerPassInterface
         }
 
         return false;
+    }
+
+    private function isBus(Definition $definition): bool
+    {
+        $class = $definition->getClass();
+
+        return $class !== null
+            && (is_a($class, MessageBus::class, true) || is_a($class, TraceableMessageBus::class, true));
+    }
+
+    private function wrapsAnotherDefinition(Definition $bus): bool
+    {
+        return \count($bus->getArguments()) > 0
+            && $bus->getArgument(0) instanceof Reference;
     }
 }
