@@ -3,3 +3,6 @@ messenger_monitoring:
     endpoint: '%env(MONITORING_ENDPOINT_URL)%'
     api_key: '%env(MONITORING_API_KEY)%'
     environment: dev
+    worker:
+        enabled: true
+        heartbeat_interval: 5

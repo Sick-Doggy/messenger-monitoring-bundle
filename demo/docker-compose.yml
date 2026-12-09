@@ -6,8 +6,8 @@
 x-demo-env: &demo-env
     MONITORING_APP_NAME: demo-app
     MONITORING_ENVIRONMENT: docker
-    MONITORING_API_KEY: XFn5tWKtLvgEcuzhUFHRw
-    MONITORING_ENDPOINT_URL: https://mm.tomczuk.pro/
+    MONITORING_API_KEY: demo-not-so-secret-either
+    MONITORING_ENDPOINT_URL: http://mock-store:9988
     APP_SECRET: demo-not-so-secret
 
 services:
@@ -39,4 +39,4 @@ services:
         volumes:
             - ../:/workspace
         environment: *demo-env
-        command: php bin/console messenger:consume async -vv
+        command: php bin/console messenger:consume async -vv --time-limit=30 --memory-limit=128M
