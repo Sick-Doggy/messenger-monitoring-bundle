@@ -50,7 +50,10 @@ final readonly class WorkerHeartbeat
      */
     public static function stopped(array $busNames): self
     {
-        return new self(phase: self::PHASE_STOPPED, busNames: $busNames);
+        // jeden timestamp: occurredAt i stoppedAt = moment czystego stopu
+        $now = new \DateTimeImmutable();
+
+        return new self(phase: self::PHASE_STOPPED, busNames: $busNames, occurredAt: $now, stoppedAt: $now);
     }
 
     /**
