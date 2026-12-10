@@ -35,6 +35,10 @@ services:
         tags:
             - { name: monolog.logger, channel: messenger_monitoring }
 
+    SickDoggy\MessengerMonitoring\Attribute\InclusionResolver:
+        arguments:
+            $policy: '%messenger_monitoring.policy%'
+
     SickDoggy\MessengerMonitoring\Attribute\MonitoringIdResolver:
         autowire: true
 

@@ -8,7 +8,6 @@ use SickDoggy\MessengerMonitoring\Attribute\MonitoringId;
 use SickDoggy\MessengerMonitoring\Attribute\Name;
 use SickDoggy\MessengerMonitoring\Attribute\Payload;
 use SickDoggy\MessengerMonitoring\Attribute\Tags;
-use SickDoggy\MessengerMonitoring\MonitoredMessage;
 
 // Deklaratywne "rozwiązania" (SickDoggy\MessengerMonitoring\Attribute\):
 // - MonitoringId: publiczne property LUB publiczna metoda zwracająca identyfikator biznesowy
@@ -19,7 +18,7 @@ use SickDoggy\MessengerMonitoring\MonitoredMessage;
 #[Name('Wystawienie faktury')]
 #[Tags(['billing', 'invoices'])]
 #[Payload()]
-final readonly class SendInvoice implements MonitoredMessage
+final readonly class SendInvoice
 {
     public function __construct(
         public string $invoiceId,

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SickDoggy\MessengerMonitoring\EventSubscriber;
 
 use SickDoggy\MessengerMonitoring\Attribute\MessageContextFactory;
-use SickDoggy\MessengerMonitoring\MonitoredMessage;
 use SickDoggy\MessengerMonitoring\Report\Model\MessageStage;
 use SickDoggy\MessengerMonitoring\Report\StatusChangePublisher;
 use SickDoggy\MessengerMonitoring\Report\Model\StatusEntry;
@@ -91,10 +90,8 @@ final readonly class MessageLifecycleSubscriber implements EventSubscriberInterf
 
     private function monitoredOccurrence(Envelope $envelope): ?MonitoringStamp
     {
-        if (!$envelope->getMessage() instanceof MonitoredMessage) {
-            return null;
-        }
-
+        // decyzja o monitorowaniu zapadła u producenta (polityka + atrybuty) —
+        // tu tylko stamp, niezależnie od aktualnej lokalnej konfiguracji
         return $envelope->last(MonitoringStamp::class);
     }
 }
