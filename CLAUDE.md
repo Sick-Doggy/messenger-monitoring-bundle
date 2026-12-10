@@ -5,8 +5,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Co to jest
 
 `SickDoggy/MessengerMonitoring` (composer `sick-doggy/messenger-monitoring-bundle`) — Symfony 6.4 bundle
-monitorujący **cykl życia wiadomości Messenger**: producent włącza monitoring implementując marker
-`SickDoggy\MessengerMonitoring\MonitoredMessage` w swojej klasie message. Dane cyklu życia (`StatusEntry` —
+monitorujący **cykl życia wiadomości Messenger**: polityka `policy: expose_all|exclude_all` (default
+`expose_all`) + atrybuty `#[Expose]`/`#[Exclude]` na klasie wiadomości (atrybut wygrywa z polityką,
+konflikt = fail-fast); interfejs marker `MonitoredMessage` USUNIĘTY. Dane cyklu życia (`StatusEntry` —
 każda zmiana stanu = jeden POST) raportujemy po HTTP do zewnętrznego store'a (osobny projekt, API Platform).
 
 Kontrakt HTTP i założenia: **`docs/ARCHITECTURE.md`** — tam są wszystkie decyzje projektowe (model danych store'a,
@@ -35,7 +36,9 @@ Mock store (`demo/mock-store/router.php`) — tylko podglądanie POST; w cli-ser
 
 ## Architektura (strumień danych)
 
-1. **Marker** `MonitoredMessage` włącza monitoring wiadomości (bez konfiguracji).
+1. **Polityka** `policy: expose_all|exclude_all` + atrybuty `#[Expose]`/`#[Exclude]` (`Attribute\InclusionResolver`,
+   cache per klasa, konflikt atrybutów = fail-fast) decydują, czy producent dokleja `MonitoringStamp`;
+   konsumpcja działa wyłącznie po obecności stampu (bez re-ewaluacji polityki).
 2. **`RegisterBusMiddlewarePass`** (CompilerPass, `TYPE_BEFORE_REMOVING` — po `MessengerPass` (ten idzie w
    `BEFORE_OPTIMIZATION`)) wstrzykuje `MonitoringMiddleware` do stacków busów rozpoznawanych po tagu
    `messenger.bus` (id busa = klucz z `buses:` w configu — prefiks `messenger.bus.*` NIE jest gwarantowany;

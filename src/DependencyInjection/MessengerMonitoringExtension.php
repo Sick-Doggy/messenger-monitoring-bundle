@@ -20,6 +20,7 @@ final class MessengerMonitoringExtension extends Extension
     {
         $config = $this->processConfiguration(new Configuration(), $configs);
 
+        $container->setParameter('messenger_monitoring.policy', $config['policy']);
         $container->setParameter('messenger_monitoring.application', $config['application']);
         $container->setParameter('messenger_monitoring.endpoint', $config['endpoint']);
         $container->setParameter('messenger_monitoring.environment', $config['environment']);

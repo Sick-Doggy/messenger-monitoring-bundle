@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace SickDoggy\MessengerMonitoring\Middleware;
 
+use SickDoggy\MessengerMonitoring\Attribute\InclusionResolver;
 use SickDoggy\MessengerMonitoring\Attribute\MessageContextFactory;
 use SickDoggy\MessengerMonitoring\Attribute\PayloadResolver;
 use SickDoggy\MessengerMonitoring\Attribute\ProcessIdResolver;
 use SickDoggy\MessengerMonitoring\Context\ProcessContext;
-use SickDoggy\MessengerMonitoring\MonitoredMessage;
 use SickDoggy\MessengerMonitoring\Report\Model\MessageStage;
 use SickDoggy\MessengerMonitoring\Report\StatusChangePublisher;
 use SickDoggy\MessengerMonitoring\Report\Model\StatusEntry;
@@ -29,20 +29,21 @@ final readonly class MonitoringMiddleware implements MiddlewareInterface
         private PayloadResolver $payloadResolver,
         private ProcessIdResolver $processIdResolver,
         private ProcessContext $processContext,
+        private InclusionResolver $inclusionResolver,
     ) {
     }
 
     public function handle(Envelope $envelope, StackInterface $stack): Envelope
     {
-        if (!$envelope->getMessage() instanceof MonitoredMessage) {
+        $stamp = $envelope->last(MonitoringStamp::class);
+
+        if (!$stamp instanceof MonitoringStamp && !$this->inclusionResolver->isMonitored($envelope->getMessage())) {
             return $stack->next()->handle($envelope, $stack);
         }
 
-        if (!$envelope->last(MonitoringStamp::class) instanceof MonitoringStamp) {
-            return $this->monitorSend($envelope, $stack);
-        }
-
-        return $this->monitorConsume($envelope, $stack);
+        return $stamp instanceof MonitoringStamp
+            ? $this->monitorConsume($envelope, $stack)
+            : $this->monitorSend($envelope, $stack);
     }
 
     private function monitorSend(Envelope $envelope, StackInterface $stack): Envelope

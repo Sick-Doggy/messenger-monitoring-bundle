@@ -7,7 +7,6 @@ namespace App\Message;
 use SickDoggy\MessengerMonitoring\Attribute\MonitoringId;
 use SickDoggy\MessengerMonitoring\Attribute\Payload;
 use SickDoggy\MessengerMonitoring\Attribute\ProcessId;
-use SickDoggy\MessengerMonitoring\MonitoredMessage;
 
 /**
  * Żywy przykład MUTOWALNEJ wiadomości: handler zmienia pola pomiędzy próbami.
@@ -17,7 +16,7 @@ use SickDoggy\MessengerMonitoring\MonitoredMessage;
 #[MonitoringId('orderId')]
 #[ProcessId('orderId')]
 #[Payload()]
-final class ProcessInvoice implements MonitoredMessage
+final class ProcessInvoice
 {
     public ?string $status = null;
     public int $handlerVisits = 0;

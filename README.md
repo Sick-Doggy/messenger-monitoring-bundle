@@ -4,14 +4,28 @@ Bundle Symfony 6.4 monitorujący cykl życia wiadomości Symfony Messenger.
 
 ## Jak to działa
 
-Wiadomość włącza monitoring przez implementację interfejsu `SickDoggy\MessengerMonitoring\MonitoredMessage`:
+Monitoring wiadomości steruje **polityką + atrybutami** (interfejs marker został usunięty):
+
+```yaml
+messenger_monitoring:
+    policy: 'expose_all'   # expose_all — wszystkie wiadomości domyślnie monitorowane
+                           # exclude_all — żadna domyślnie (tylko #[Expose])
+```
+
+Atrybut na klasie wiadomości zawsze wygrywa z polityką:
 
 ```php
-final class SendInvoiceNotification implements MonitoredMessage
-{
-    // ...
-}
+use SickDoggy\MessengerMonitoring\Attribute\Exclude;
+
+#[Exclude]                    // wyłączona z monitorowania niezależnie od polityki
+final class InternalPing { }
+
+// (bez atrybutu: monitorowana przy expose_all, pominięta przy exclude_all)
 ```
+
+Konflikt `#[Expose]` + `#[Exclude]` na jednej klasie = błąd konfiguracji (fail-fast).
+Decyzja zapada raz u producenta (stamp `MonitoringStamp` leci w transporcie) — konsumpcja
+raportuje każde wystąpienie ze stempelkiem, nawet gdyby lokalna konfiguracja się zmieniła.
 
 Bundle nasłuchuje eventów Messengera i raportuje cykl życia po HTTP do serwisu store (API Platform):
 
@@ -72,6 +86,8 @@ Na klasie wiadomości możesz użyć atrybutów (każde rozwiązanie = para: atr
 
 | Atrybut | Co robi | Przykład |
 |---|---|---|
+| `Expose` | monitoruj tę wiadomość niezależnie od polityki (ma sens przy `exclude_all`) | `#[Expose]` |
+| `Exclude` | wyłącz z monitorowania niezależnie od polityki (ma sens przy `expose_all`) | `#[Exclude]` |
 | `MonitoringId` | id biznesowe wystąpienia — nazwa **publicznego property lub metody** (metoda ma priorytet) | `#[MonitoringId('invoiceId')]` |
 | `Name` | własna nazwa wystąpienia (w store/UX zamiast nazwy klasy) | `#[Name('Wystawienie faktury')]` |
 | `Tags` | etykiety do filtrowania | `#[Tags(['billing', 'critical'])]` |
@@ -84,12 +100,11 @@ Payload wymaga `composer require symfony/serializer symfony/property-access` i `
 use SickDoggy\MessengerMonitoring\Attribute\MonitoringId;
 use SickDoggy\MessengerMonitoring\Attribute\Name;
 use SickDoggy\MessengerMonitoring\Attribute\Tags;
-use SickDoggy\MessengerMonitoring\MonitoredMessage;
 
 #[MonitoringId('invoiceId')]
 #[Name('Wystawienie faktury')]
 #[Tags(['billing', 'critical'])]
-final class SendInvoice implements MonitoredMessage { ... }
+final class SendInvoice { ... }
 ```
 
 Wszystkie deklaratywne "rozwiązania" żyją w namespace `SickDoggy\MessengerMonitoring\Attribute\`,

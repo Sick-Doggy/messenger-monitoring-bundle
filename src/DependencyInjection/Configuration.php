@@ -22,6 +22,12 @@ final class Configuration implements ConfigurationInterface
 
         $children = $root->children();
 
+        $children->enumNode('policy')
+            ->values(['expose_all', 'exclude_all'])
+            ->defaultValue('expose_all')
+            ->info('Polityka monitorowania: expose_all — wszystkie wiadomości domyślnie monitorowane (#[Exclude] wyłącza); exclude_all — żadna domyślnie (#[Expose] włącza). Atrybut zawsze wygrywa z polityką')
+            ->end();
+
         $children->scalarNode('application')
             ->isRequired()
             ->cannotBeEmpty()
