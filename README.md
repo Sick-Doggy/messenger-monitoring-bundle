@@ -48,15 +48,29 @@ composer require sick-doggy/messenger-monitoring-bundle
 
 ## Konfiguracja
 
+Przykładowa konfiguracja z **wszystkimi polami** (minimalna to tylko `application`, `endpoint`, `api_key`):
+
 ```yaml
 # config/packages/messenger_monitoring.yaml
 messenger_monitoring:
-    application: '%env(MONITORING_APP_NAME)%'     # wymagane: nazwa Twojej aplikacji
-    endpoint: '%env(MONITORING_ENDPOINT_URL)%'    # wymagane: adres POST migawek w store
-    environment: '%env(MONITORING_ENVIRONMENT)%'  # opcjonalne: prod/staging/dev
-    api_key: '%env(MONITORING_API_KEY)%'          # opcjonalny
-    timeout: '2.0'                                # sekundy, opcjonalny (domyślnie 2.0)
+    policy: 'expose_all'                          # expose_all | exclude_all (domyślnie expose_all);
+                                                  # #[Expose]/#[Exclude] na klasie wygrywają z polityką
+    application: '%env(MONITORING_APP_NAME)%'     # wymagane: nazwa Twojej aplikacji (trafia do każdego stanu)
+    endpoint: 'https://store.example.com'         # wymagane: base URL store'a (klient dokleja /api/monitors, /api/workers)
+    environment: 'prod'                           # opcjonalne: etykieta środowiska prod/staging/dev (domyślnie null)
+    api_key: '%env(MONITORING_API_KEY)%'          # wymagane: nagłówek X-Api-Key do store'a
+    timeout: 2.0                                  # opcjonalne: HTTP timeout w sekundach (domyślnie 2.0)
+    auto_register_bus_middleware: true            # opcjonalne: auto-wstrzyknięcie MonitoringMiddleware (domyślnie true;
+                                                  #           false = rejestracja ręczna w messenger.yaml)
+    process_header_name: 'Process-Id'             # opcjonalne: nagłówek HTTP, z którego czytany jest processId
+    worker:                                       # opcjonalny monitoring workerów (domyślnie wyłączone)
+        enabled: true                             # włącza upsert + heartbeats procesów messenger:consume
+        heartbeat_interval: 30                    # minimalny odstęp heartbeatów w sekundach (domyślnie 30)
 ```
+
+Nazwa aplikacji trafia do **każdego stanu** w kolekcji (`application` + opcjonalne `environment`),
+dzięki czemu wystąpienie wysłane przez jedną aplikację i obsłużone przez inną
+raportuje się z obu perspektyw.
 
 Nazwa aplikacji trafia do **każdego stanu** w kolekcji (`application` + opcjonalne `environment`),
 dzięki czemu wystąpienie wysłane przez jedną aplikację i obsłużone przez inną
